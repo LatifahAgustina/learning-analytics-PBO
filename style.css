@@ -1,0 +1,215 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Poppins', sans-serif; /* Menggunakan font Poppins agar modern */
+}
+
+body {
+  background-color: #070a12;
+  color: white;
+  min-height: 100vh;
+}
+
+.main-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* --- Gaya Panel Sebelah Kiri (Desain Baru) --- */
+.left-panel {
+  width: 50%; /* Mengambil 50% lebar layar */
+  padding: 4rem;
+  /* Gradien radial gelap seperti contoh */
+  background: radial-gradient(circle at 30% 30%, #1e1e40 0%, #0a0a1a 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* Untuk meletakkan footer di bawah */
+  text-align: left;
+}
+
+.left-top-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Kotak Ikon Biru Gradien */
+.icon-box {
+  background: linear-gradient(135deg, #5f6aff, #36aaff);
+  padding: 0.75rem;
+  border-radius: 1rem;
+  width: fit-content;
+  margin-bottom: 4rem; /* Jarak antara ikon dan judul */
+  box-shadow: 0 0 15px rgba(95, 106, 255, 0.3);
+}
+
+/* Judul "WELCOME TO" Besar dan Putih */
+.welcome-text {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: white;
+  line-height: 1.1;
+  margin-bottom: 0.25rem;
+}
+
+/* Judul Dashboard dengan Teks Gradien */
+.dashboard-text {
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  background: linear-gradient(to right, #c06fff, #5f6aff, #36ffc8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-bottom: 1.5rem; /* Jarak antara judul dan deskripsi */
+}
+
+/* Teks Deskripsi Kecil */
+.description-text {
+  font-size: 1.1rem;
+  color: #b3b3c3; /* Warna abu-abu muda */
+  max-width: 30rem; /* Batas lebar agar teks tidak terlalu panjang */
+  line-height: 1.6;
+}
+
+/* Footer Sebelah Kiri */
+.left-footer {
+  margin-top: auto; /* Memastikan footer berada di paling bawah */
+  color: #8e8ea6;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* --- Gaya Panel Sebelah Kanan (Asli, untuk referensi) --- */
+.right-panel {
+  width: 50%;
+  padding: 4rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-card {
+  background-color: #0d0d1a;
+  border: 1px solid #1a1a2e;
+  padding: 3rem;
+  border-radius: 2rem;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.portal-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 0.5rem;
+}
+
+.portal-description {
+  font-size: 1rem;
+  color: #a6a6b3;
+  margin-bottom: 3rem;
+}
+
+.form-group {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.label-group {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.label-text {
+  color: #b3b3c3;
+}
+
+.lupa-sandi {
+  color: #5f6aff;
+  text-decoration: none;
+}
+
+.lupa-sandi:hover {
+  text-decoration: underline;
+}
+
+.input-box {
+  width: 100%;
+  background-color: #070a12;
+  border: 1px solid #1a1a2e;
+  color: white;
+  padding: 1rem 1.5rem;
+  border-radius: 1rem;
+  font-size: 1rem;
+  outline: none;
+}
+
+.input-box:focus {
+  border-color: #5f6aff;
+  box-shadow: 0 0 5px rgba(95, 106, 255, 0.5);
+}
+
+.checkbox-group {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  margin-bottom: 3rem;
+}
+
+.checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.75rem;
+  accent-color: #5f6aff;
+  cursor: pointer;
+}
+
+.checkbox-label {
+  font-size: 0.95rem;
+  color: #b3b3c3;
+  cursor: pointer;
+}
+
+.submit-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #5f6aff, #36aaff);
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: transform 0.1s, box-shadow 0.2s;
+}
+
+.submit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(95, 106, 255, 0.4);
+}
+
+.right-footer {
+  font-size: 0.9rem;
+  color: #8e8ea6;
+  max-width: 20rem;
+  line-height: 1.6;
+}
+
+.right-footer a {
+  color: #5f6aff;
+  text-decoration: none;
+  font-weight: 500;
+}

@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="id" class="dark h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Kompetensi PBO - SMKN Jatirogo Tuban</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS (Pustaka Ekspor Excel .xlsx Rapi) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    
+    html, body {
+      height: 100%;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #070a12;
+      color: #f1f5f9;
+    }
+
+    /* Glassmorphic Cards */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-input {
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+    .glass-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.35);
+    }
+
+    /* Custom Badges */
+    .badge-tinggi { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-sedang { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .badge-rendah { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+
+    /* Layout Optimasi Cetak / Print PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      header, #sidebarNav, #topNav, #userInfo, footer, .no-print {
+        display: none !important;
+      }
+      .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #cccccc !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+      }
+      main, #contentArea {
+        width: 100% !important;
+        max-width: 100% !important;
+        grid-column: span 4 / span 4 !important;
+      }
+      section {
+        display: block !important;
+      }
+      table {
+        color: #000000 !important;
+        border-collapse: collapse !important;
+        width: 100% !important;
+      }
+      th, td {
+        border: 1px solid #000000 !important;
+        padding: 6px !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen p-4 md:p-6 flex flex-col justify-between relative overflow-x-hidden">
+
+  <!-- Ambient Glowing Backgrounds -->
+  <div class="fixed top-[-10%] left-[-10%] w-[600px] h-[600px] bg-indigo-600/20 rounded-full blur-[140px] pointer-events-none"></div>
+  <div class="fixed bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-cyan-600/15 rounded-full blur-[140px] pointer-events-none"></div>
+
+  <!-- CONTAINER UTAMA -->
+  <div class="w-full max-w-[1400px] mx-auto space-y-5 z-10 flex-grow flex flex-col justify-between">
+
+    <!-- Top Navigation Header -->
+    <header class="glass-card p-4 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4 w-full tracking-tight">
+      <div class="flex items-center gap-3.5 shrink-0">
+        <div class="p-2.5 bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white rounded-xl shadow-lg shadow-indigo-500/20">
+          <i data-lucide="layout-grid" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-100 text-base md:text-lg tracking-tight flex items-center gap-2">
+            Dashboard Kompetensi PBO
+            <span class="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">v2.0 AI Analytic</span>
+          </h1>
+          <p class="text-xs text-slate-400">SMK Negeri Jatirogo • Rekayasa Perangkat Lunak</p>
+        </div>
+      </div>
+
+      <!-- NAVIGASI ATAS -->
+      <nav id="topNav" class="hidden overflow-x-auto max-w-full flex items-center gap-1.5 p-1 bg-slate-900/60 rounded-xl border border-slate-800/80">
+        <button onclick="switchTab('ringkasan')" id="topnav-ringkasan" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+          Ringkasan
+        </button>
+        <button onclick="switchTab('profil')" id="topnav-profil" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+          Profil Siswa
+        </button>
+        <button onclick="switchTab('input')" id="topnav-input" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+          Input Asesmen Terpadu
+        </button>
+        <button onclick="switchTab('laporan')" id="topnav-laporan" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+          Laporan
+        </button>
+        <button onclick="switchTab('pengaturan')" id="topnav-pengaturan" class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition">
+          Ambang Batas
+        </button>
+      </nav>
+      
+      <div id="userInfo" class="text-right text-xs hidden shrink-0">
+        <div class="inline-flex items-center gap-3 bg-slate-900/80 border border-slate-700/60 px-3.5 py-1.5 rounded-xl">
+          <span class="flex h-2 w-2 relative">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          <span class="font-medium text-slate-300">Pengguna: <strong id="loggedInUserDisplay" class="text-indigo-400">Guru Pengampu PBO</strong></span>
+          <button onclick="logout()" class="text-rose-400 hover:text-rose-300 font-medium border-l border-slate-700/80 pl-3 transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT AREA -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 flex-grow items-center">
+
+      <!-- SIDEBAR NAVIGATION -->
+      <aside id="sidebarNav" class="lg:col-span-1 glass-card rounded-2xl p-4 h-fit hidden space-y-2 self-start">
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">Menu Navigasi</p>
+        <nav class="space-y-1.5">
+          <button onclick="switchTab('ringkasan')" id="nav-ringkasan" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-md shadow-indigo-600/30">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Ringkasan kompetensi
+          </button>
+          <button onclick="switchTab('profil')" id="nav-profil" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-2.5">
+            <i data-lucide="users" class="w-4 h-4"></i> Profil peserta didik
+          </button>
+          <button onclick="switchTab('input')" id="nav-input" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-2.5">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Input data terpadu
+          </button>
+          <button onclick="switchTab('laporan')" id="nav-laporan" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-2.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Laporan & ekspor
+          </button>
+          <button onclick="switchTab('pengaturan')" id="nav-pengaturan" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-2.5">
+            <i data-lucide="sliders" class="w-4 h-4"></i> Pengaturan ambang
+          </button>
+        </nav>
+      </aside>
+
+      <!-- PANELS WRAPPER -->
+      <main id="contentArea" class="lg:col-span-4 transition-all w-full">
+
+        <!-- 0. LOGIN VIEW -->
+        <section id="view-login" class="w-full my-auto py-2">
+          <div class="glass-card rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-2 min-h-[550px] w-full border border-slate-800/80">
+            
+            <div class="bg-gradient-to-br from-indigo-950 via-slate-950 to-slate-950 p-8 md:p-12 flex flex-col justify-between relative overflow-hidden border-b md:border-b-0 md:border-r border-slate-800/80">
+              <div class="absolute -top-12 -left-12 w-56 h-56 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+              <div class="absolute bottom-10 -right-10 w-48 h-48 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+              <div class="relative z-10 space-y-6">
+                <div class="w-12 h-12 bg-gradient-to-tr from-indigo-500 via-indigo-400 to-cyan-400 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                  <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                </div>
+
+                <div class="space-y-1">
+                  <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-none">WELCOME TO</h2>
+                  <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">
+                    <span class="text-indigo-400">PBO </span>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-teal-300">ASSESSMENT DASHBOARD</span>
+                  </h2>
+                </div>
+
+                <p class="text-xs md:text-sm text-slate-300 leading-relaxed max-w-md pt-1">
+                  Empowering Educators with Data-Driven Competency Mapping for Software Engineering Students.
+                </p>
+              </div>
+
+              <div class="relative z-10 pt-8 border-t border-slate-800/80 mt-12 space-y-0.5">
+                <p class="text-xs font-bold text-slate-200">SMK Negeri Jatirogo</p>
+                <p class="text-[11px] text-slate-400">Rekayasa Perangkat Lunak © 2026</p>
+              </div>
+            </div>
+
+            <div class="p-8 md:p-12 flex flex-col justify-center bg-slate-950/60 relative">
+              <div class="absolute -bottom-10 -right-10 w-48 h-48 bg-indigo-600/10 rounded-full blur-2xl pointer-events-none"></div>
+              
+              <div class="text-center mb-6">
+                <h3 class="text-2xl font-bold text-slate-100 tracking-tight">Portal Masuk Guru</h3>
+                <p class="text-xs text-slate-400 mt-1">Silakan masukkan kredensial pengampu mata pelajaran</p>
+              </div>
+
+              <div class="bg-slate-900 border border-slate-800/90 rounded-2xl p-6 md:p-8 shadow-xl max-w-md mx-auto w-full relative">
+                <div id="loginErrorAlert" class="hidden mb-4 p-3 bg-rose-500/15 border border-rose-500/30 rounded-xl text-rose-300 text-xs flex items-center gap-2">
+                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+                  <span id="loginErrorMessage">Email/NIP atau Kata Sandi salah!</span>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Terdaftar / NIP</label>
+                    <div class="relative">
+                      <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                      <input type="email" id="loginNip" placeholder="masukkan Email terdaftar Anda" required class="w-full pl-10 pr-4 py-2.5 glass-input rounded-xl text-xs focus:outline-none transition font-medium">
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                      <label class="block text-xs font-semibold text-slate-300">Kata Sandi</label>
+                      <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] text-indigo-400 hover:text-indigo-300 hover:underline font-medium focus:outline-none">Lupa Sandi?</button>
+                    </div>
+                    <div class="relative">
+                      <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                      <input type="password" id="loginPass" placeholder="masukkan kata sandi" required class="w-full pl-10 pr-4 py-2.5 glass-input rounded-xl text-xs focus:outline-none transition font-medium">
+                    </div>
+                  </div>
+
+                  <div class="pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-400 hover:text-slate-300">
+                      <input type="checkbox" checked class="rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                      <span>Ingat Saya</span>
+                    </label>
+                  </div>
+
+                  <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 mt-2 flex items-center justify-center gap-2">
+                    <span>Masuk Sesi Guru</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+
+                  <div class="text-center pt-3 border-t border-slate-800/80 mt-4">
+                    <p class="text-[11px] text-slate-400">
+                      Belum punya akun? 
+                      <button type="button" onclick="openRegisterModal()" class="text-indigo-400 hover:text-indigo-300 font-semibold hover:underline ml-1 focus:outline-none">Buat akun baru</button>
+                    </p>
+                  </div>
+                </form>
+              </div>
+
+            </div>
+
+          </div>
+        </section>
+
+        <!-- MODAL FORM REGISTRASI -->
+        <div id="modalRegister" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
+          <div class="glass-card bg-slate-900/90 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative">
+            <button onclick="closeRegisterModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center mb-5">
+              <div class="w-10 h-10 bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl flex items-center justify-center mx-auto mb-2">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+              </div>
+              <h3 class="text-xl font-bold text-slate-100">Registrasi Akun Guru</h3>
+              <p class="text-xs text-slate-400 mt-1">Buat akun pengampu mata pelajaran PBO baru</p>
+            </div>
+            <form onsubmit="handleRegister(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nama Lengkap & Gelar</label>
+                <div class="relative">
+                  <i data-lucide="user-check" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                  <input type="text" id="regName" placeholder="contoh: Budi Utomo, S.Kom." required class="w-full pl-10 pr-4 py-2 glass-input rounded-xl text-xs focus:outline-none transition">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">NIP Guru</label>
+                <div class="relative">
+                  <i data-lucide="id-card" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                  <input type="text" id="regNip" placeholder="masukkan NIP Anda" required class="w-full pl-10 pr-4 py-2 glass-input rounded-xl text-xs focus:outline-none transition">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Surel / Email Sekolah</label>
+                <div class="relative">
+                  <i data-lucide="mail" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                  <input type="email" id="regEmail" placeholder="guru@smknjatirogo.sch.id" required class="w-full pl-10 pr-4 py-2 glass-input rounded-xl text-xs focus:outline-none transition">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kata Sandi</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                  <input type="password" id="regPass" placeholder="minimal 6 karakter" minlength="6" required class="w-full pl-10 pr-4 py-2 glass-input rounded-xl text-xs focus:outline-none transition">
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 mt-2 flex items-center justify-center gap-2">
+                <span>Daftarkan Akun Baru</span>
+                <i data-lucide="check" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- MODAL LUPA SANDI -->
+        <div id="modalForgotPassword" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
+          <div class="glass-card bg-slate-900/90 border border-slate-800 rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative">
+            <button onclick="closeForgotPasswordModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200 p-1 rounded-lg hover:bg-slate-800 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div id="resetStep1">
+              <div class="text-center mb-5">
+                <div class="w-10 h-10 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl flex items-center justify-center mx-auto mb-2">
+                  <i data-lucide="key-round" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-100">Lupa Kata Sandi</h3>
+                <p class="text-xs text-slate-400 mt-1">Masukkan email terdaftar untuk mengatur ulang sandi</p>
+              </div>
+              <form onsubmit="handleForgotPassword(event)" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Email Sekolah</label>
+                  <div class="relative">
+                    <i data-lucide="mail" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                    <input type="email" id="resetEmail" placeholder="guru@smknjatirogo.sch.id" required class="w-full pl-10 pr-4 py-2.5 glass-input rounded-xl text-xs focus:outline-none transition">
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-amber-600 to-indigo-600 hover:from-amber-500 hover:to-indigo-500 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-amber-600/20 mt-2 flex items-center justify-center gap-2">
+                  <span>Kirim Link Reset Sandi</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. RINGKASAN KOMPETENSI VIEW -->
+        <section id="view-ringkasan" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <p class="text-[10px] uppercase font-bold tracking-widest text-indigo-400">1. RINGKASAN KOMPETENSI</p>
+                <h2 id="ringkasanJudulKelas" class="text-lg font-bold text-slate-100">Profil Kompetensi PBO — XI RPL 1</h2>
+              </div>
+              <span class="text-xs bg-slate-900/80 text-cyan-300 px-3 py-1.5 rounded-xl border border-cyan-500/30 font-mono">
+                S = (0.2727 x H) + (0.3636 x U) + (0.3636 x A)
+              </span>
+            </div>
+
+            <!-- TOMBOL SELECT KELAS TERPISAH -->
+            <div class="flex gap-2">
+              <button onclick="changeActiveRombel('XI RPL 1')" id="btnRombelRPL1" class="px-4 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-600/30 transition">XI RPL 1</button>
+              <button onclick="changeActiveRombel('XI RPL 2')" id="btnRombelRPL2" class="px-4 py-1.5 bg-slate-900/60 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl border border-slate-800 transition">XI RPL 2</button>
+              <button onclick="changeActiveRombel('XI RPL 3')" id="btnRombelRPL3" class="px-4 py-1.5 bg-slate-900/60 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl border border-slate-800 transition">XI RPL 3</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Jumlah peserta</p>
+                <p class="text-2xl font-bold text-slate-100 mt-1"><span id="statJumlahSiswa">0</span> <span class="text-xs font-normal text-slate-500">Siswa</span></p>
+              </div>
+              <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Rata-rata Skor Kompetensi</p>
+                <p class="text-2xl font-bold text-cyan-400 mt-1"><span id="statRataRataKelas">0.0</span> <span class="text-xs font-normal text-slate-500">/ 100</span></p>
+              </div>
+              <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                <p class="text-xs text-slate-400">Perlu Perhatian (&lt; 80)</p>
+                <p class="text-2xl font-bold text-rose-400 mt-1"><span id="statPerluIntervensi">0</span> <span class="text-xs font-normal text-slate-500">Siswa</span></p>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/40 p-5 rounded-xl border border-slate-800 space-y-4">
+              <div>
+                <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">Rata-rata Skor per Kompetensi</h3>
+                <p class="text-xs text-slate-400">Hasil gabungan terbobot dari Harian, PTS, dan PAS seluruh siswa</p>
+              </div>
+
+              <div class="space-y-3.5 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1 font-medium">
+                    <span class="text-slate-300">Konsep Class & Object</span>
+                    <span id="barClassObjVal" class="text-emerald-400 font-mono font-bold">0.0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                    <div id="barClassObjProgress" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between mb-1 font-medium">
+                    <span class="text-slate-300">Inheritance & Polymorphism</span>
+                    <span id="barInheritVal" class="text-amber-400 font-mono font-bold">0.0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                    <div id="barInheritProgress" class="bg-gradient-to-r from-amber-500 to-orange-400 h-full rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between mb-1 font-medium">
+                    <span class="text-slate-300">Studi Kasus OOP</span>
+                    <span id="barStudiKasusVal" class="text-rose-400 font-mono font-bold">0.0</span>
+                  </div>
+                  <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                    <div id="barStudiKasusProgress" class="bg-gradient-to-r from-rose-500 to-pink-500 h-full rounded-full" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- GRAFIK TAMBAHAN -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+              <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between shadow-lg">
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-slate-100 tracking-tight">Rata-rata Skor per Indikator</h3>
+                  <p class="text-[11px] text-slate-400">Hasil gabungan nilai terbobot 3 materi utama PBO</p>
+                </div>
+                <div class="relative h-60 w-full flex items-center justify-center">
+                  <canvas id="barChartIndikator"></canvas>
+                </div>
+              </div>
+
+              <div class="bg-slate-900/60 p-5 rounded-2xl border border-slate-800/80 flex flex-col justify-between shadow-lg">
+                <div class="mb-3">
+                  <h3 class="text-sm font-bold text-slate-100 tracking-tight">Sebaran vs Target KKM</h3>
+                  <p class="text-[11px] text-slate-400">Pemetaan capaian kelas dibandingkan standar KKM (80%)</p>
+                </div>
+                <div class="relative h-60 w-full flex items-center justify-center">
+                  <canvas id="radarChartKKM"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- TABEL REKAP HASIL PERHITUNGAN -->
+            <div class="space-y-3 pt-2">
+              <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">Daftar Peserta Didik & Hasil Skor Keseluruhan</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-900/80 text-slate-400 border-b border-slate-800 font-semibold uppercase">
+                    <tr>
+                      <th class="p-3">Nama</th>
+                      <th class="p-3 text-center">Class & Object</th>
+                      <th class="p-3 text-center">Inheritance & Poly.</th>
+                      <th class="p-3 text-center">Studi Kasus</th>
+                      <th class="p-3 text-center bg-indigo-950/40 text-indigo-300">Rata-rata Skor (S)</th>
+                      <th class="p-3 text-center">Kategori</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rekapSiswaTableBody" class="divide-y divide-slate-800/60 font-medium">
+                    <!-- Dynamic -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 2. PROFIL PESERTA DIDIK VIEW -->
+        <section id="view-profil" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <p class="text-[10px] uppercase font-bold tracking-widest text-indigo-400">2. PROFIL PESERTA DIDIK</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-3">
+                <h3 id="profilJudulSub" class="text-xs font-bold text-slate-200 uppercase tracking-wide">Daftar peserta didik — XI RPL 1</h3>
+                <div class="rounded-xl border border-slate-800 overflow-hidden max-h-[420px] overflow-y-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="bg-slate-900/80 text-slate-400 border-b border-slate-800 sticky top-0 backdrop-blur-md">
+                      <tr>
+                        <th class="p-2.5">Nama</th>
+                        <th class="p-2.5">NISN</th>
+                        <th class="p-2.5 text-center">Rata-rata (S)</th>
+                        <th class="p-2.5 text-center">Kategori</th>
+                      </tr>
+                    </thead>
+                    <tbody id="profilSiswaTableBody" class="divide-y divide-slate-800/60 font-medium">
+                      <!-- Dynamic -->
+                    </tbody>
+                  </table>
+                </div>
+                <p class="text-[11px] text-slate-400">Klik baris peserta didik untuk meninjau rincian analisis kompetensi.</p>
+              </div>
+
+              <!-- CARD DETAIL SISWA TERPILIH -->
+              <div class="bg-slate-900/80 p-5 rounded-xl border border-slate-800 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <div class="flex items-center gap-3">
+                    <div id="detailSiswaAvatar" class="w-10 h-10 bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl font-bold flex items-center justify-center text-xs">--</div>
+                    <div>
+                      <h4 id="detailSiswaNama" class="font-bold text-slate-100 text-sm">Pilih Siswa</h4>
+                      <p id="detailSiswaNisn" class="text-xs text-slate-400">XI RPL 1 • NISN -</p>
+                    </div>
+                  </div>
+                  <span id="detailSiswaBadge" class="badge-rendah px-2.5 py-1 rounded-full text-xs font-medium">-</span>
+                </div>
+
+                <div class="space-y-3">
+                  <p class="text-xs font-bold text-slate-300">Skor Terhitung Akhir (S) per Kompetensi</p>
+                  
+                  <div class="space-y-2.5 text-xs">
+                    <div>
+                      <div class="flex justify-between text-slate-300 mb-1">
+                        <span>Class & Object</span>
+                        <span id="detailSkorCO" class="font-mono text-amber-400 font-bold">0.00</span>
+                      </div>
+                      <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="detailBarCO" class="bg-amber-500 h-full rounded-full" style="width: 0%"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-slate-300 mb-1">
+                        <span>Inheritance & Poly.</span>
+                        <span id="detailSkorIP" class="font-mono text-rose-400 font-bold">0.00</span>
+                      </div>
+                      <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="detailBarIP" class="bg-rose-500 h-full rounded-full" style="width: 0%"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-slate-300 mb-1">
+                        <span>Studi Kasus OOP</span>
+                        <span id="detailSkorSK" class="font-mono text-rose-400 font-bold">0.00</span>
+                      </div>
+                      <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="detailBarSK" class="bg-rose-600 h-full rounded-full" style="width: 0%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="detailSiswaAlert" class="bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2">
+                  <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-indigo-400"></i>
+                  <span id="detailSiswaAlertMsg">Silakan unggah file CSV atau pilih siswa dari tabel di samping.</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 3. INPUT DATA ASESMEN TERPADU VIEW -->
+        <section id="view-input" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 space-y-4">
+            <p class="text-[10px] uppercase font-bold tracking-widest text-indigo-400">3. INPUT DATA ASESMEN TERPADU (HARIAN + PTS + PAS)</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              <!-- Form Unggah CSV -->
+              <div class="space-y-4">
+                <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">Unggah Berkas Nilai CSV Terpadu</h3>
+                
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1">Kelas Target</label>
+                  <select id="inputKelasTarget" class="w-full p-2.5 glass-input rounded-xl text-xs font-medium focus:outline-none">
+                    <option value="XI RPL 1" class="bg-slate-900 text-slate-100">XI RPL 1</option>
+                    <option value="XI RPL 2" class="bg-slate-900 text-slate-100">XI RPL 2</option>
+                    <option value="XI RPL 3" class="bg-slate-900 text-slate-100">XI RPL 3</option>
+                  </select>
+                </div>
+
+                <!-- UNGGAH FILE CSV -->
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1">Berkas CSV</label>
+                  <div class="relative border-2 border-dashed border-indigo-500/40 p-5 rounded-2xl text-center bg-slate-900/40 hover:border-indigo-400/80 hover:bg-slate-900/60 transition cursor-pointer group">
+                    <input type="file" id="csvFileInput" accept=".csv" onchange="handleFileSelect(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                    
+                    <div id="uploadPlaceholder" class="space-y-1.5 pointer-events-none">
+                      <div class="w-10 h-10 bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl flex items-center justify-center mx-auto group-hover:scale-110 transition duration-200">
+                        <i data-lucide="file-up" class="w-5 h-5"></i>
+                      </div>
+                      <p id="csvFileNameDisplay" class="text-xs font-semibold text-slate-200">Klik atau seret file CSV Terpadu ke sini</p>
+                      <p class="text-[10px] text-slate-400">Format yang didukung: .csv (Maksimal 5MB)</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- PREVIEW FORMAT CSV -->
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Format Contoh CSV Terpadu:</label>
+                  <pre id="csvPreviewBox" class="bg-slate-950 p-3 rounded-xl text-[10px] font-mono text-slate-400 border border-slate-800/80 max-h-32 overflow-y-auto whitespace-pre-wrap leading-relaxed">No,Nama,Kelas,Harian_CO,PTS_CO,PAS_CO,Harian_IP,PTS_IP,PAS_IP,Harian_SK,PTS_SK,PAS_SK
+1,Aditya Pratama,RPL 1,65,55,54,70,60,65,80,75,70
+2,Aisyah Nurhaliza,RPL 1,75,75,72,78,74,77,77,76,67</pre>
+                </div>
+
+                <button type="button" onclick="processCSVUpload()" class="w-full py-3 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+                  <span>Unggah & Hitung Otomatis</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Status Hasil & Riwayat Unggahan -->
+              <div class="space-y-4">
+                <div id="uploadStatusCard" class="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl">
+                  <h4 class="text-xs font-bold text-emerald-400 flex items-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Informasi Kalkulasi Otomatis
+                  </h4>
+                  <p id="uploadStatusText" class="text-xs text-slate-300 mt-1 leading-relaxed">
+                    Setiap baris data akan dikalkulasikan dengan bobot <strong>Harian (27.27%)</strong>, <strong>PTS (36.36%)</strong>, dan <strong>PAS (36.36%)</strong> secara otomatis.
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <h4 class="text-xs font-bold text-slate-300">Riwayat unggahan terbaru</h4>
+                  <div class="border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-xs text-left">
+                      <thead class="bg-slate-900/80 text-slate-400 border-b border-slate-800">
+                        <tr>
+                          <th class="p-2.5">File</th>
+                          <th class="p-2.5">Kelas</th>
+                          <th class="p-2.5">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="uploadHistoryTable" class="divide-y divide-slate-800/60 font-medium">
+                        <tr>
+                          <td colspan="3" class="p-4 text-center text-slate-500 italic">Belum ada file CSV yang diunggah.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 4. LAPORAN & EKSPOR VIEW -->
+        <section id="view-laporan" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 space-y-6">
+            <div>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-indigo-400">4. LAPORAN & EKSPOR</p>
+              <h2 class="text-lg font-bold text-slate-100 mt-0.5">Pusat Cetak & Unduh Rekapitulasi Kelas</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-4 bg-slate-900/40 p-5 rounded-2xl border border-slate-800/80">
+                <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">Pengaturan Berkas Laporan</h3>
+
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">Pilih Rombongan Belajar / Kelas Target</label>
+                  <select id="exportKelasSelect" onchange="updateDownloadCard()" class="w-full p-3 glass-input rounded-xl text-xs font-semibold focus:outline-none transition">
+                    <option value="XI RPL 1" class="bg-slate-900 text-slate-100">XI RPL 1</option>
+                    <option value="XI RPL 2" class="bg-slate-900 text-slate-100">XI RPL 2</option>
+                    <option value="XI RPL 3" class="bg-slate-900 text-slate-100">XI RPL 3</option>
+                  </select>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                  <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                    <input type="checkbox" id="checkRingkasan" checked class="rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                    <span>Ringkasan per kelas</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
+                    <input type="checkbox" id="checkProfil" checked class="rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5">
+                    <span>Profil per peserta didik</span>
+                  </label>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-3">
+                  <button type="button" onclick="exportToPDF()" class="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Ekspor PDF</span>
+                  </button>
+                  <button type="button" onclick="exportToExcel()" class="flex-1 py-3 border border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Ekspor Excel (.xlsx)</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">BERKAS SIAP DIUNDUH</h3>
+
+                <div id="readyDownloadCard" onclick="exportToExcel()" class="p-4 bg-slate-900/80 border border-slate-800/80 hover:border-indigo-500/50 rounded-2xl flex items-center justify-between transition cursor-pointer group shadow-lg">
+                  <div class="flex items-center gap-3.5">
+                    <div class="p-2.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-xl group-hover:scale-105 transition">
+                      <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <p id="downloadFileName" class="text-xs font-bold text-slate-100 group-hover:text-indigo-300 transition">Laporan_Kompetensi_PBO_XIRPL1.xlsx</p>
+                      <p id="downloadFileMeta" class="text-[10px] text-slate-400 font-mono mt-0.5">Rombel XI RPL 1 • Format Excel Rapi (.xlsx)</p>
+                    </div>
+                  </div>
+                  <div class="p-2 text-slate-400 group-hover:text-indigo-400 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                  </div>
+                </div>
+
+                <div class="bg-indigo-950/20 border border-indigo-800/40 rounded-xl p-3.5 text-slate-400 text-[11px] leading-relaxed flex items-start gap-2.5">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                  <span>Laporan otomatis diekspor dalam format Microsoft Excel (<strong>.xlsx</strong>) dengan tabel yang sudah tertata rapi per kolom.</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 5. PENGATURAN AMBANG KATEGORI VIEW -->
+        <section id="view-pengaturan" class="hidden space-y-6">
+          <div class="glass-card rounded-2xl p-6 md:p-8 max-w-xl mx-auto space-y-6">
+            <div>
+              <p class="text-[10px] uppercase font-bold tracking-widest text-indigo-400">5. PENGATURAN AMBANG KATEGORI</p>
+              <h3 class="text-sm md:text-base font-bold text-slate-100 uppercase tracking-wide mt-1">PENGATURAN AMBANG KATEGORI</h3>
+            </div>
+
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <h4 class="text-xs font-bold text-slate-300 flex items-center gap-2">
+                <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+                <span>Ketentuan Rentang Skor Kompetensi:</span>
+              </h4>
+              <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-xl">
+                  <p class="font-bold text-emerald-400">Tinggi</p>
+                  <p class="font-mono text-slate-200 mt-1 font-semibold">&ge; 95</p>
+                </div>
+                <div class="bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl">
+                  <p class="font-bold text-amber-400">Sedang</p>
+                  <p class="font-mono text-slate-200 mt-1 font-semibold">80 - 94</p>
+                </div>
+                <div class="bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-xl">
+                  <p class="font-bold text-rose-400">Rendah</p>
+                  <p class="font-mono text-slate-200 mt-1 font-semibold">&lt; 80</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-4 pt-1">
+              <div class="flex items-center justify-between gap-4 bg-slate-900/40 p-3 rounded-xl border border-slate-800/60">
+                <div class="flex items-center gap-2.5 text-xs font-semibold text-emerald-400">
+                  <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full shadow-sm shadow-emerald-500 shrink-0"></span>
+                  <span>Tinggi, skor minimal (&ge; 95)</span>
+                </div>
+                <input type="number" id="thresholdTinggi" value="95" class="w-24 p-2.5 glass-input rounded-xl text-xs font-bold text-center font-mono focus:outline-none">
+              </div>
+
+              <div class="flex items-center justify-between gap-4 bg-slate-900/40 p-3 rounded-xl border border-slate-800/60">
+                <div class="flex items-center gap-2.5 text-xs font-semibold text-amber-400">
+                  <span class="w-2.5 h-2.5 bg-amber-500 rounded-full shadow-sm shadow-amber-500 shrink-0"></span>
+                  <span>Sedang, skor minimal (80 - 94)</span>
+                </div>
+                <input type="number" id="thresholdSedang" value="80" class="w-24 p-2.5 glass-input rounded-xl text-xs font-bold text-center font-mono focus:outline-none">
+              </div>
+
+              <div class="flex items-center justify-between gap-4 bg-slate-900/40 p-3 rounded-xl border border-slate-800/60">
+                <div class="flex items-center gap-2.5 text-xs font-semibold text-rose-400">
+                  <span class="w-2.5 h-2.5 bg-rose-500 rounded-full shadow-sm shadow-rose-500 shrink-0"></span>
+                  <span>Rendah, di bawah (&lt; 80)</span>
+                </div>
+                <input type="number" id="thresholdRendah" value="80" class="w-24 p-2.5 glass-input rounded-xl text-xs font-bold text-center font-mono focus:outline-none">
+              </div>
+            </div>
+
+            <button onclick="saveThresholds()" class="w-full py-3 bg-gradient-to-r from-indigo-600 via-indigo-500 to-cyan-500 hover:from-indigo-500 hover:to-cyan-400 text-white font-semibold rounded-xl text-xs transition shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 mt-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Simpan Pengaturan Ambang</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center text-[11px] text-slate-500 py-2 border-t border-slate-800/60 mt-4">
+      <p>© 2026 Skripsi Pendidikan Teknologi Informasi • SMK Negeri Jatirogo Tuban</p>
+    </footer>
+
+  </div>
+
+  <!-- FIREBASE ENGINE + APPLICATION LOGIC (COMBINED ES MODULE) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { 
+      getAuth, 
+      createUserWithEmailAndPassword, 
+      signInWithEmailAndPassword, 
+      sendPasswordResetEmail,
+      signOut,
+      updateProfile 
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    // Konfigurasi Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyDiv0K5PzA08XGe1PG5_h3IvfkPSMW-nRI",
+      authDomain: "dashboard-analytics-c2f2e.firebaseapp.com",
+      projectId: "dashboard-analytics-c2f2e",
+      storageBucket: "dashboard-analytics-c2f2e.firebasestorage.app",
+      messagingSenderId: "297212839683",
+      appId: "1:297212839683:web:3368a50d42a88d13770b36",
+      measurementId: "G-SKP1N1CF84"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Inisialisasi Ikon
+    lucide.createIcons();
+
+    // Variable global aplikasi
+    window.selectedCSVFile = null;
+    window.barChartInstance = null;
+    window.radarChartInstance = null;
+    window.selectedSiswaIndex = 0;
+    window.activeRombel = "XI RPL 1";
+
+    window.classDatabase = {
+      "XI RPL 1": [],
+      "XI RPL 2": [],
+      "XI RPL 3": []
+    };
+
+    // Modal Handlers
+    window.openRegisterModal = () => document.getElementById('modalRegister').classList.remove('hidden');
+    window.closeRegisterModal = () => document.getElementById('modalRegister').classList.add('hidden');
+    window.openForgotPasswordModal = () => document.getElementById('modalForgotPassword').classList.remove('hidden');
+    window.closeForgotPasswordModal = () => document.getElementById('modalForgotPassword').classList.add('hidden');
+
+    // FUNGSI REGISTRASI FIREBASE DIRECT
+    window.handleRegister = async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const nip = document.getElementById('regNip').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPass').value.trim();
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+        const user = userCredential.user;
+
+        await updateProfile(user, {
+          displayName: `${name} (${nip})`
+        });
+
+        alert(`Registrasi Berhasil!\nAkun guru "${name}" telah tersimpan di Firebase Database.`);
+        document.getElementById('loginNip').value = email;
+        document.getElementById('loginPass').value = pass;
+        closeRegisterModal();
+
+      } catch (error) {
+        if (error.code === 'auth/email-already-in-use') {
+          alert('Email ini sudah terdaftar di Firebase Database!');
+        } else if (error.code === 'auth/weak-password') {
+          alert('Kata sandi terlalu lemah. Minimal 6 karakter.');
+        } else if (error.code === 'auth/invalid-email') {
+          alert('Format email tidak valid.');
+        } else {
+          alert('Gagal mendaftar: ' + error.message);
+        }
+      }
+    };
+
+    // FUNGSI LOGIN FIREBASE DIRECT
+    window.handleLogin = async function(e) {
+      e.preventDefault();
+      const emailInput = document.getElementById('loginNip').value.trim();
+      const passInput = document.getElementById('loginPass').value.trim();
+      const errorAlert = document.getElementById('loginErrorAlert');
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, emailInput, passInput);
+        const user = userCredential.user;
+
+        errorAlert.classList.add('hidden');
+        document.getElementById('loggedInUserDisplay').innerText = user.displayName || user.email;
+
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('sidebarNav').classList.remove('hidden');
+        document.getElementById('topNav').classList.remove('hidden');
+        document.getElementById('topNav').classList.add('flex');
+        document.getElementById('userInfo').classList.remove('hidden');
+        
+        const contentArea = document.getElementById('contentArea');
+        contentArea.classList.remove('lg:col-span-4');
+        contentArea.classList.add('lg:col-span-3');
+
+        renderDashboardData();
+        switchTab('ringkasan');
+
+      } catch (error) {
+        document.getElementById('loginErrorMessage').innerText = "Email atau Kata Sandi salah!";
+        errorAlert.classList.remove('hidden');
+      }
+    };
+
+    // FUNGSI RESET PASSWORD
+    window.handleForgotPassword = async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('resetEmail').value.trim();
+      try {
+        await sendPasswordResetEmail(auth, email);
+        alert('Tautan reset kata sandi telah dikirim ke email Anda. Silakan periksa kotak masuk/spam.');
+        closeForgotPasswordModal();
+      } catch (error) {
+        alert('Gagal mengirim email reset: ' + error.message);
+      }
+    };
+
+    // FUNGSI LOGOUT FIREBASE DIRECT
+    window.logout = async function() {
+      await signOut(auth);
+
+      document.getElementById('sidebarNav').classList.add('hidden');
+      document.getElementById('topNav').classList.add('hidden');
+      document.getElementById('topNav').classList.remove('flex');
+      document.getElementById('userInfo').classList.add('hidden');
+      
+      const contentArea = document.getElementById('contentArea');
+      contentArea.classList.remove('lg:col-span-3');
+      contentArea.classList.add('lg:col-span-4');
+
+      const views = ['ringkasan', 'profil', 'input', 'laporan', 'pengaturan'];
+      views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+      
+      document.getElementById('view-login').classList.remove('hidden');
+    };
+
+    // HELPER DASHBOARD FUNCTIONS
+    window.calculateSkor = (h, u, a) => (0.2727 * h) + (0.3636 * u) + (0.3636 * a);
+
+    window.getKategori = function(skor) {
+      if (skor >= 95) return { name: 'Tinggi', badgeClass: 'badge-tinggi' };
+      if (skor >= 80) return { name: 'Sedang', badgeClass: 'badge-sedang' };
+      return { name: 'Rendah', badgeClass: 'badge-rendah' };
+    };
+
+    window.switchTab = function(tabName) {
+      const tabs = ['ringkasan', 'profil', 'input', 'laporan', 'pengaturan'];
+      tabs.forEach(tab => {
+        const viewEl = document.getElementById(`view-${tab}`);
+        const navSidebarEl = document.getElementById(`nav-${tab}`);
+        const navTopEl = document.getElementById(`topnav-${tab}`);
+        
+        if (tab === tabName) {
+          viewEl.classList.remove('hidden');
+          if (navSidebarEl) navSidebarEl.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-md shadow-indigo-600/30";
+          if (navTopEl) navTopEl.className = "px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-md shadow-indigo-600/30";
+          
+          if (tabName === 'ringkasan') { initCharts(); }
+        } else {
+          viewEl.classList.add('hidden');
+          if (navSidebarEl) navSidebarEl.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center gap-2.5";
+          if (navTopEl) navTopEl.className = "px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition";
+        }
+      });
+    };
+
+    window.changeActiveRombel = function(rombelName) {
+      activeRombel = rombelName;
+      selectedSiswaIndex = 0;
+
+      const buttonMap = {
+        'XI RPL 1': 'btnRombelRPL1',
+        'XI RPL 2': 'btnRombelRPL2',
+        'XI RPL 3': 'btnRombelRPL3'
+      };
+
+      ['XI RPL 1', 'XI RPL 2', 'XI RPL 3'].forEach(r => {
+        const btnId = buttonMap[r];
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          if (r === rombelName) {
+            btn.className = "px-4 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-xl shadow-md shadow-indigo-600/30 transition";
+          } else {
+            btn.className = "px-4 py-1.5 bg-slate-900/60 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl border border-slate-800 transition";
+          }
+        }
+      });
+
+      document.getElementById('ringkasanJudulKelas').innerText = `Profil Kompetensi PBO — ${rombelName}`;
+      document.getElementById('profilJudulSub').innerText = `Daftar peserta didik — ${rombelName}`;
+      
+      const exportSelect = document.getElementById('exportKelasSelect');
+      if (exportSelect) {
+        exportSelect.value = rombelName;
+        updateDownloadCard();
+      }
+
+      renderDashboardData();
+      initCharts();
+    };
+
+    window.renderDashboardData = function() {
+      const currentDataset = classDatabase[activeRombel] || [];
+      let totalS = 0;
+      let countPerluIntervensi = 0;
+      let totalCO = 0, totalIP = 0, totalSK = 0;
+
+      const rekapBody = document.getElementById('rekapSiswaTableBody');
+      const profilBody = document.getElementById('profilSiswaTableBody');
+      
+      rekapBody.innerHTML = '';
+      profilBody.innerHTML = '';
+
+      if (currentDataset.length === 0) {
+        rekapBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500 italic">Belum ada data untuk ${activeRombel}. Silakan unggah berkas CSV.</td></tr>`;
+        profilBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500 italic">Belum ada data.</td></tr>`;
+        
+        document.getElementById('statJumlahSiswa').innerText = '0';
+        document.getElementById('statRataRataKelas').innerText = '0.0';
+        document.getElementById('statPerluIntervensi').innerText = '0';
+        
+        document.getElementById('barClassObjVal').innerText = '0.0';
+        document.getElementById('barClassObjProgress').style.width = '0%';
+        document.getElementById('barInheritVal').innerText = '0.0';
+        document.getElementById('barInheritProgress').style.width = '0%';
+        document.getElementById('barStudiKasusVal').innerText = '0.0';
+        document.getElementById('barStudiKasusProgress').style.width = '0%';
+        
+        resetDetailSiswa();
+        return;
+      }
+
+      currentDataset.forEach((s, idx) => {
+        const sCO = calculateSkor(s.co.h, s.co.u, s.co.a);
+        const sIP = calculateSkor(s.ip.h, s.ip.u, s.ip.a);
+        const sSK = calculateSkor(s.sk.h, s.sk.u, s.sk.a);
+
+        totalCO += sCO;
+        totalIP += sIP;
+        totalSK += sSK;
+
+        const avgS = (sCO + sIP + sSK) / 3;
+        totalS += avgS;
+
+        const kat = getKategori(avgS);
+        if (avgS < 80) countPerluIntervensi++;
+
+        const trRekap = document.createElement('tr');
+        trRekap.className = "hover:bg-slate-800/30 transition";
+        trRekap.innerHTML = `
+          <td class="p-3 font-semibold text-slate-200">${s.nama}</td>
+          <td class="p-3 text-center font-mono">${sCO.toFixed(2)}</td>
+          <td class="p-3 text-center font-mono">${sIP.toFixed(2)}</td>
+          <td class="p-3 text-center font-mono">${sSK.toFixed(2)}</td>
+          <td class="p-3 text-center font-bold font-mono text-cyan-400 bg-indigo-950/20">${avgS.toFixed(2)}</td>
+          <td class="p-3 text-center"><span class="${kat.badgeClass} px-2.5 py-0.5 rounded-full text-[11px] font-medium">${kat.name}</span></td>
+        `;
+        rekapBody.appendChild(trRekap);
+
+        const trProfil = document.createElement('tr');
+        const isSelected = idx === selectedSiswaIndex;
+        trProfil.className = `cursor-pointer transition ${isSelected ? 'bg-indigo-900/30 border-l-4 border-indigo-500' : 'hover:bg-slate-800/40'}`;
+        trProfil.onclick = () => selectSiswa(idx);
+        trProfil.innerHTML = `
+          <td class="p-2.5 font-semibold text-slate-200">${s.nama}</td>
+          <td class="p-2.5 text-slate-400 font-mono">${s.nisn}</td>
+          <td class="p-2.5 text-center font-mono font-bold text-cyan-400">${avgS.toFixed(2)}</td>
+          <td class="p-2.5 text-center"><span class="${kat.badgeClass} px-2.5 py-0.5 rounded-full text-[10px]">${kat.name}</span></td>
+        `;
+        profilBody.appendChild(trProfil);
+      });
+
+      const totalN = currentDataset.length;
+      document.getElementById('statJumlahSiswa').innerText = totalN;
+      document.getElementById('statRataRataKelas').innerText = (totalS / totalN).toFixed(1);
+      document.getElementById('statPerluIntervensi').innerText = countPerluIntervensi;
+
+      const avgClassCO = totalCO / totalN;
+      const avgClassIP = totalIP / totalN;
+      const avgClassSK = totalSK / totalN;
+
+      document.getElementById('barClassObjVal').innerText = avgClassCO.toFixed(1);
+      document.getElementById('barClassObjProgress').style.width = `${avgClassCO}%`;
+
+      document.getElementById('barInheritVal').innerText = avgClassIP.toFixed(1);
+      document.getElementById('barInheritProgress').style.width = `${avgClassIP}%`;
+
+      document.getElementById('barStudiKasusVal').innerText = avgClassSK.toFixed(1);
+      document.getElementById('barStudiKasusProgress').style.width = `${avgClassSK}%`;
+
+      selectSiswa(selectedSiswaIndex);
+    };
+
+    window.resetDetailSiswa = function() {
+      document.getElementById('detailSiswaAvatar').innerText = "--";
+      document.getElementById('detailSiswaNama').innerText = "Belum Ada Data";
+      document.getElementById('detailSiswaNisn').innerText = `${activeRombel} • NISN -`;
+      document.getElementById('detailSiswaBadge').innerText = "-";
+      document.getElementById('detailSkorCO').innerText = "0.00";
+      document.getElementById('detailBarCO').style.width = "0%";
+      document.getElementById('detailSkorIP').innerText = "0.00";
+      document.getElementById('detailBarIP').style.width = "0%";
+      document.getElementById('detailSkorSK').innerText = "0.00";
+      document.getElementById('detailBarSK').style.width = "0%";
+      document.getElementById('detailSiswaAlertMsg').innerText = "Silakan unggah berkas CSV untuk melihat analisis.";
+    };
+
+    window.selectSiswa = function(idx) {
+      const currentDataset = classDatabase[activeRombel] || [];
+      if (currentDataset.length === 0) return;
+
+      selectedSiswaIndex = idx;
+      const s = currentDataset[idx];
+      if (!s) return;
+
+      const sCO = calculateSkor(s.co.h, s.co.u, s.co.a);
+      const sIP = calculateSkor(s.ip.h, s.ip.u, s.ip.a);
+      const sSK = calculateSkor(s.sk.h, s.sk.u, s.sk.a);
+      const avgS = (sCO + sIP + sSK) / 3;
+      const kat = getKategori(avgS);
+
+      const initials = s.nama.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      document.getElementById('detailSiswaAvatar').innerText = initials;
+      document.getElementById('detailSiswaNama').innerText = s.nama;
+      document.getElementById('detailSiswaNisn').innerText = `${activeRombel} • NISN ${s.nisn}`;
+      
+      const badgeEl = document.getElementById('detailSiswaBadge');
+      badgeEl.className = `${kat.badgeClass} px-2.5 py-1 rounded-full text-xs font-medium`;
+      badgeEl.innerText = kat.name;
+
+      document.getElementById('detailSkorCO').innerText = sCO.toFixed(2);
+      document.getElementById('detailBarCO').style.width = `${Math.min(100, sCO)}%`;
+
+      document.getElementById('detailSkorIP').innerText = sIP.toFixed(2);
+      document.getElementById('detailBarIP').style.width = `${Math.min(100, sIP)}%`;
+
+      document.getElementById('detailSkorSK').innerText = sSK.toFixed(2);
+      document.getElementById('detailBarSK').style.width = `${Math.min(100, sSK)}%`;
+
+      const alertEl = document.getElementById('detailSiswaAlert');
+      const alertMsg = document.getElementById('detailSiswaAlertMsg');
+      
+      if (avgS < 80) {
+        alertEl.className = "bg-rose-500/10 border border-rose-500/20 text-rose-300 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2";
+        alertMsg.innerHTML = `Rata-rata skor akhir (<strong>${avgS.toFixed(2)}</strong>) di bawah ambang batas (&lt; 80). Disarankan modul intervensi & remedial.`;
+      } else if (avgS < 95) {
+        alertEl.className = "bg-amber-500/10 border border-amber-500/20 text-amber-300 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2";
+        alertMsg.innerHTML = `Rata-rata skor akhir (<strong>${avgS.toFixed(2)}</strong>) tergolong Sedang. Siap melanjutkan ke pengayaan terarah.`;
+      } else {
+        alertEl.className = "bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2";
+        alertMsg.innerHTML = `Siswa mencapai kompetensi Sangat Baik/Tinggi (<strong>${avgS.toFixed(2)}</strong>). Menguasai penuh seluruh materi.`;
+      }
+
+      const rows = document.querySelectorAll('#profilSiswaTableBody tr');
+      rows.forEach((r, i) => {
+        r.className = `cursor-pointer transition ${i === idx ? 'bg-indigo-900/30 border-l-4 border-indigo-500' : 'hover:bg-slate-800/40'}`;
+      });
+    };
+
+    window.updateDownloadCard = function() {
+      const selectedKelas = document.getElementById('exportKelasSelect').value;
+      const cleanName = selectedKelas.replace(/\s+/g, '');
+      document.getElementById('downloadFileName').innerText = `Laporan_Kompetensi_PBO_${cleanName}.xlsx`;
+      document.getElementById('downloadFileMeta').innerText = `Rombel ${selectedKelas} • Format Excel Rapi (.xlsx)`;
+    };
+
+    // FUNGSI EKSPOR KE EXCEL ASLI (.XLSX) YANG TERTATA RAPI PER KOLOM
+    window.exportToExcel = function() {
+      const selectedKelas = document.getElementById('exportKelasSelect').value;
+      const cleanKelasName = selectedKelas.replace(/\s+/g, '');
+      const dataset = classDatabase[selectedKelas] || [];
+
+      if (dataset.length === 0) {
+        alert(`Belum ada data untuk kelas ${selectedKelas}! Silakan unggah CSV terlebih dahulu.`);
+        return;
+      }
+
+      // Susun Baris Judul dan Header Tabel dalam Array 2D
+      const excelData = [
+        ["LAPORAN REKAPITULASI KOMPETENSI PEMROGRAMAN BERORIENTASI OBYEK (PBO)"],
+        [`SMK NEGERI JATIROGO TUBAN - KELAS: ${selectedKelas.toUpperCase()}`],
+        ["Formula Bobot: Harian (27.27%) + PTS (36.36%) + PAS (36.36%) | KKM: 80"],
+        [], // Baris kosong pemisah
+        ["No", "Nama Siswa", "NISN / Kelas", "Class & Object", "Inheritance & Poly.", "Studi Kasus OOP", "Skor Akhir (S)", "Kategori"]
+      ];
+
+      // Masukkan Data Siswa
+      let sumCO = 0, sumIP = 0, sumSK = 0, sumAvg = 0;
+
+      dataset.forEach((s, idx) => {
+        const sCO = calculateSkor(s.co.h, s.co.u, s.co.a);
+        const sIP = calculateSkor(s.ip.h, s.ip.u, s.ip.a);
+        const sSK = calculateSkor(s.sk.h, s.sk.u, s.sk.a);
+        const avgS = (sCO + sIP + sSK) / 3;
+        const kat = getKategori(avgS);
+
+        sumCO += sCO;
+        sumIP += sIP;
+        sumSK += sSK;
+        sumAvg += avgS;
+
+        excelData.push([
+          idx + 1,
+          s.nama,
+          s.nisn,
+          Number(sCO.toFixed(2)),
+          Number(sIP.toFixed(2)),
+          Number(sSK.toFixed(2)),
+          Number(avgS.toFixed(2)),
+          kat.name
+        ]);
+      });
+
+      // Tambahkan Baris Rata-rata Kelas di bagian bawah
+      const n = dataset.length;
+      excelData.push([
+        "",
+        "RATA-RATA KELAS",
+        "",
+        Number((sumCO / n).toFixed(2)),
+        Number((sumIP / n).toFixed(2)),
+        Number((sumSK / n).toFixed(2)),
+        Number((sumAvg / n).toFixed(2)),
+        getKategori(sumAvg / n).name
+      ]);
+
+      // Buat Worksheet menggunakan SheetJS
+      const worksheet = XLSX.utils.aoa_to_sheet(excelData);
+
+      // Menggabungkan Sel (Merge Cells) untuk Kop Laporan
+      worksheet["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 7 } }
+      ];
+
+      // Mengatur Lebar Setiap Kolom Agar Tidak Terpotong
+      worksheet["!cols"] = [
+        { wch: 5 },  // Kolom A: No
+        { wch: 28 }, // Kolom B: Nama Siswa
+        { wch: 15 }, // Kolom C: NISN / Kelas
+        { wch: 16 }, // Kolom D: Class & Object
+        { wch: 20 }, // Kolom E: Inheritance & Poly.
+        { wch: 18 }, // Kolom F: Studi Kasus OOP
+        { wch: 16 }, // Kolom G: Skor Akhir (S)
+        { wch: 14 }  // Kolom H: Kategori
+      ];
+
+      // Buat Workbook dan Unduh File .xlsx
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, cleanKelasName);
+      XLSX.writeFile(workbook, `Laporan_Kompetensi_PBO_${cleanKelasName}.xlsx`);
+    };
+
+    window.exportToPDF = function() {
+      const selectedKelas = document.getElementById('exportKelasSelect').value;
+      if (activeRombel !== selectedKelas) {
+        changeActiveRombel(selectedKelas);
+      }
+      switchTab('ringkasan');
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    };
+
+    window.saveThresholds = function() {
+      const tinggi = document.getElementById('thresholdTinggi').value;
+      const sedang = document.getElementById('thresholdSedang').value;
+      const rendah = document.getElementById('thresholdRendah').value;
+
+      localStorage.setItem('pbo_thresholds', JSON.stringify({ tinggi, sedang, rendah }));
+      alert(`Pengaturan ambang batas disimpan!\n• Tinggi: >= ${tinggi}\n• Sedang: ${sedang} - ${tinggi - 1}\n• Rendah: < ${rendah}`);
+    };
+
+    window.handleFileSelect = function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        selectedCSVFile = file;
+        document.getElementById('csvFileNameDisplay').innerText = `Berkas Terpilih: ${file.name}`;
+        
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          document.getElementById('csvPreviewBox').innerText = evt.target.result;
+        };
+        reader.readAsText(file);
+      }
+    };
+
+    // FUNGSI PEMPROSESAN CSV YANG DISESUAIKAN DENGAN STRUKTUR KOLOM FILE CSV
+    window.processCSVUpload = function() {
+      const targetKelas = document.getElementById('inputKelasTarget').value;
+
+      if (!selectedCSVFile) {
+        alert('Silakan pilih berkas CSV Terpadu terlebih dahulu!');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const rawContent = e.target.result.replace(/\r/g, '');
+        const lines = rawContent.split('\n');
+
+        if (lines.length > 1) {
+          const parsedSiswa = [];
+          
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+
+            const cols = line.split(',').map(c => c.trim());
+            
+            // Abaikan baris header teks (No, Nama, Harian, dll)
+            if (cols[0].toLowerCase().includes('no') || cols[3].toLowerCase().includes('harian') || cols[1].toLowerCase().includes('nama')) {
+              continue;
+            }
+
+            // Memeriksa minimal kolom yang dibutuhkan
+            if (cols.length >= 12 && cols[1] !== '') {
+              parsedSiswa.push({
+                nama: cols[1],          // Index 1: Nama Siswa
+                nisn: cols[2],          // Index 2: Kelas / NISN
+                co: { 
+                  h: parseFloat(cols[3]) || 0, // Index 3: Harian CO
+                  u: parseFloat(cols[4]) || 0, // Index 4: PTS CO
+                  a: parseFloat(cols[5]) || 0  // Index 5: PAS CO
+                },
+                ip: { 
+                  h: parseFloat(cols[6]) || 0, // Index 6: Harian IP
+                  u: parseFloat(cols[7]) || 0, // Index 7: PTS IP
+                  a: parseFloat(cols[8]) || 0  // Index 8: PAS IP
+                },
+                sk: { 
+                  h: parseFloat(cols[9]) || 0,  // Index 9: Harian SK
+                  u: parseFloat(cols[10]) || 0, // Index 10: PTS SK
+                  a: parseFloat(cols[11]) || 0  // Index 11: PAS SK
+                }
+              });
+            }
+          }
+
+          if (parsedSiswa.length > 0) {
+            classDatabase[targetKelas] = parsedSiswa;
+            selectedSiswaIndex = 0;
+            changeActiveRombel(targetKelas);
+
+            document.getElementById('uploadStatusText').innerHTML = 
+              `<strong>${parsedSiswa.length}</strong> baris data terpadu untuk <strong>${targetKelas}</strong> berhasil diproses dan dikalkulasikan!`;
+
+            const historyTable = document.getElementById('uploadHistoryTable');
+            if (historyTable.innerText.includes('Belum ada file')) {
+              historyTable.innerHTML = '';
+            }
+
+            const newRow = document.createElement('tr');
+            newRow.className = "hover:bg-slate-800/30 transition";
+            newRow.innerHTML = `
+              <td class="p-2.5 text-slate-300 font-mono text-[11px]">${selectedCSVFile.name}</td>
+              <td class="p-2.5">${targetKelas}</td>
+              <td class="p-2.5"><span class="badge-tinggi px-2 py-0.5 rounded-full text-[10px]">Berhasil</span></td>
+            `;
+            historyTable.insertBefore(newRow, historyTable.firstChild);
+
+            alert(`Data CSV "${selectedCSVFile.name}" berisi ${parsedSiswa.length} siswa berhasil dimuat untuk ${targetKelas}!`);
+            switchTab('ringkasan');
+          } else {
+            alert('Format isi CSV tidak valid! Pastikan format kolom sesuai dengan petunjuk.');
+          }
+        }
+      };
+      reader.readAsText(selectedCSVFile);
+    };
+
+    window.initCharts = function() {
+      setTimeout(() => {
+        const currentDataset = classDatabase[activeRombel] || [];
+        let avgCO = 0, avgIP = 0, avgSK = 0;
+
+        if (currentDataset.length > 0) {
+          let totalCO = 0, totalIP = 0, totalSK = 0;
+          const totalN = currentDataset.length;
+
+          currentDataset.forEach(s => {
+            totalCO += calculateSkor(s.co.h, s.co.u, s.co.a);
+            totalIP += calculateSkor(s.ip.h, s.ip.u, s.ip.a);
+            totalSK += calculateSkor(s.sk.h, s.sk.u, s.sk.a);
+          });
+
+          avgCO = (totalCO / totalN).toFixed(1);
+          avgIP = (totalIP / totalN).toFixed(1);
+          avgSK = (totalSK / totalN).toFixed(1);
+        }
+
+        const ctxBar = document.getElementById('barChartIndikator');
+        if (ctxBar) {
+          if (barChartInstance) barChartInstance.destroy();
+          barChartInstance = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+              labels: ['Class & Object', 'Inheritance & Poly.', 'Studi Kasus OOP'],
+              datasets: [{
+                label: 'Skor Terhitung (S)',
+                data: [avgCO, avgIP, avgSK],
+                backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+                borderRadius: 8,
+                barThickness: 32
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  max: 100,
+                  ticks: { color: '#94a3b8', font: { size: 10 } },
+                  grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                x: {
+                  ticks: { color: '#94a3b8', font: { size: 10 } },
+                  grid: { display: false }
+                }
+              }
+            }
+          });
+        }
+
+        const ctxRadar = document.getElementById('radarChartKKM');
+        if (ctxRadar) {
+          if (radarChartInstance) radarChartInstance.destroy();
+          radarChartInstance = new Chart(ctxRadar, {
+            type: 'radar',
+            data: {
+              labels: ['Class & Object', 'Inheritance & Poly.', 'Studi Kasus'],
+              datasets: [
+                {
+                  label: 'Capaian Kelas',
+                  data: [avgCO, avgIP, avgSK],
+                  borderColor: '#3b82f6',
+                  backgroundColor: 'rgba(59, 130, 246, 0.35)',
+                  pointBackgroundColor: '#3b82f6',
+                  borderWidth: 2
+                },
+                {
+                  label: 'Target KKM (80%)',
+                  data: [80, 80, 80],
+                  borderColor: '#ef4444',
+                  borderDash: [4, 4],
+                  backgroundColor: 'transparent',
+                  pointBackgroundColor: '#ef4444',
+                  borderWidth: 1.5
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 }
+                }
+              },
+              scales: {
+                r: {
+                  angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                  grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                  pointLabels: { color: '#94a3b8', font: { size: 10 } },
+                  ticks: { display: false, min: 0, max: 100 }
+                }
+              }
+            }
+          });
+        }
+      }, 50);
+    };
+  </script>
+</body>
+</html>
